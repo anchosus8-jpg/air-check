@@ -364,3 +364,96 @@ html { scroll-behavior: smooth; scroll-padding-top: 100px; }
   .intro { flex-direction: column; gap: 13px; }
   .date-chip { align-self: flex-start; margin: 0; }
 }
+
+.smog-overview { grid-template-columns: 1.05fr .95fr; }
+.smog-overview .air-card { min-height: 218px; }
+.air-guide { padding: 23px 25px; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; }
+.guide-icon { display: grid; place-items: center; width: 33px; height: 33px; margin-bottom: 12px; border-radius: 10px; background: #edf2e8; color: #638362; font-size: 17px; }
+.air-guide .eyebrow { margin-bottom: 7px; font-size: 8px; }
+.air-guide strong { max-width: 260px; font: 650 14px/1.45 Manrope, sans-serif; color: #304d3a; }
+.air-guide > p:not(.eyebrow) { margin: 7px 0 11px; max-width: 330px; color: #879187; font-size: 10px; line-height: 1.55; }
+.air-guide a { color: #4a7655; text-decoration: none; font-size: 9px; font-weight: 600; }
+.air-guide a:hover { text-decoration: underline; }
+.trend-summary { padding-bottom: 3px; color: #638162; font-size: 10px; font-weight: 600; }
+.trend-panel, .forecast-panel { padding: 20px 24px 14px; }
+.trend-chart, .hourly-chart { display: block; width: 100%; overflow: visible; }
+.trend-chart { height: 190px; }
+.chart-grid { stroke: #e8ece4; stroke-width: 1; stroke-dasharray: 3 5; }
+.chart-axis-label { fill: #9aa397; font: 10px "DM Sans", sans-serif; }
+.chart-area { fill: url(#airTrendFill); }
+.chart-line { fill: none; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.air-line { stroke: #58805b; }
+.chart-point { stroke: #fffefa; stroke-width: 2; }
+.air-point { fill: #58805b; }
+.chart-empty { fill: #9aa397; font: 12px "DM Sans", sans-serif; }
+.chart-footnote { margin: 5px 0 0; color: #99a195; font-size: 8px; }
+.weather-overview { display: grid; grid-template-columns: minmax(0, 1fr) minmax(230px, .7fr); gap: 15px; }
+.weather-overview .weather-card { min-height: 230px; }
+.weather-today-note { position: relative; overflow: hidden; padding: 23px; background: linear-gradient(140deg, #f8f7ef, #fffefa); }
+.weather-today-note .eyebrow { font-size: 8px; }
+.weather-today-note strong { display: block; max-width: 260px; font: 650 15px/1.45 Manrope, sans-serif; color: #31533e; }
+.weather-today-note p { margin: 8px 0 0; color: #859087; font-size: 10px; line-height: 1.6; }
+.weather-today-note::after { position: absolute; right: 13px; bottom: -27px; color: #d3b46d; content: "✳"; opacity: .14; font-size: 110px; pointer-events: none; }
+.weather-forecast-section .section-index { font-size: 8px; }
+.forecast-panel { padding-top: 16px; }
+.chart-legend { display: flex; gap: 18px; align-items: center; color: #859087; font-size: 9px; }
+.chart-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.chart-legend i { width: 9px; height: 9px; border-radius: 50%; }
+.temperature-key { background: #5b825d; }
+.precipitation-key { background: #b6d2e0; }
+.hourly-chart { height: 250px; margin-top: 5px; }
+.temperature-line { stroke: #58805b; }
+.temperature-point { fill: #58805b; }
+.precipitation-bar { fill: #c4dbe6; opacity: .76; }
+.hourly-cards { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; padding-top: 12px; border-top: 1px solid #eceee6; }
+.hourly-card { display: grid; justify-items: center; gap: 4px; min-width: 0; padding: 8px 4px; border-radius: 9px; background: #fafaf5; }
+.hourly-card > span { color: #899389; font-size: 8px; }
+.hourly-card strong { color: #355a40; font: 650 16px Manrope, sans-serif; }
+.hourly-card i { color: #ba9348; font-size: 14px; font-style: normal; }
+.hourly-card small, .hourly-card em { color: #929b91; font-size: 7px; font-style: normal; text-align: center; }
+.hourly-card em { display: none; }
+.daily-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 9px; }
+.daily-card { display: grid; justify-items: center; gap: 6px; padding: 14px 7px; text-align: center; }
+.daily-card > span { color: #879187; font-size: 8px; text-transform: capitalize; }
+.daily-card i { color: #ba9348; font-size: 19px; font-style: normal; }
+.daily-card strong { color: #355a40; font: 650 16px Manrope, sans-serif; }
+.daily-card small { color: #929b91; font-size: 8px; }
+.daily-card em { color: #7e8d80; font-size: 8px; font-style: normal; }
+.daily-card .daily-precipitation { color: #7993a2; }
+.countdown-card { display: flex; justify-content: space-between; align-items: center; gap: 25px; padding: 25px 29px; }
+.countdown-card .eyebrow { margin-bottom: 7px; }
+.countdown-card h2 { font-size: 19px; }
+.countdown { display: flex; align-items: center; gap: clamp(10px, 2.4vw, 25px); }
+.countdown > div { display: grid; justify-items: center; min-width: 47px; gap: 4px; }
+.countdown strong { color: #315d40; font: 700 26px/1 Manrope, sans-serif; font-variant-numeric: tabular-nums; }
+.countdown span { color: #8d968c; font-size: 8px; }
+.countdown > i { height: 23px; width: 1px; background: #e4e6dc; }
+.holiday-note { display: flex; align-items: flex-start; gap: 12px; margin-top: 13px; padding: 15px 18px; background: #fbf8ed; }
+.holiday-note > span { color: #b48c44; font-size: 17px; }
+.holiday-note p { margin: 0; color: #879087; font-size: 9px; line-height: 1.6; }
+.holiday-note strong { color: #576d53; }
+
+@media (max-width: 760px) {
+  .smog-overview { grid-template-columns: 1fr; }
+  .air-guide { min-height: 190px; }
+  .weather-overview { grid-template-columns: 1fr; }
+  .daily-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .countdown-card { align-items: flex-start; flex-direction: column; gap: 18px; }
+  .countdown { width: 100%; justify-content: space-between; }
+}
+
+@media (max-width: 520px) {
+  .trend-panel, .forecast-panel { padding: 15px 12px 12px; }
+  .trend-chart { height: 160px; }
+  .hourly-chart { height: 195px; }
+  .hourly-cards { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .hourly-card:nth-child(n+5) { display: none; }
+  .daily-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .daily-card { padding: 12px 7px; }
+  .countdown-card { padding: 20px 16px; }
+  .countdown { gap: 7px; }
+  .countdown > div { min-width: 42px; }
+  .countdown strong { font-size: 22px; }
+  .countdown-card h2 { font-size: 17px; }
+  .weather-forecast-section .section-heading { align-items: flex-start; flex-direction: column; gap: 8px; }
+}

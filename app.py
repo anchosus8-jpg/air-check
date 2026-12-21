@@ -84,8 +84,19 @@ def serialize_report(row):
 
 
 @app.get("/")
+@app.get("/smog")
 def index():
-    return render_template("index.html", districts=list(DISTRICTS))
+    return render_template("index.html", districts=list(DISTRICTS), page="smog")
+
+
+@app.get("/weather")
+def weather_page():
+    return render_template("index.html", districts=list(DISTRICTS), page="weather")
+
+
+@app.get("/new-year")
+def new_year_page():
+    return render_template("index.html", districts=list(DISTRICTS), page="new-year")
 
 
 @app.get("/api/districts")

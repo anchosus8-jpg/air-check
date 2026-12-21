@@ -66,14 +66,14 @@ async function loadAirForDistrict(name) {
     latitude: district.latitude,
     longitude: district.longitude,
     current: "pm2_5,us_aqi",
+    hourly: "pm2_5",
+    past_days: "1",
+    forecast_days: "1",
     timezone: "Asia/Almaty",
   });
   const response = await fetch(url);
   if (!response.ok) throw new Error("Сервис качества воздуха временно недоступен");
-  const data = await response.json();
-  const value = Number(data.current?.pm2_5);
-  if (!Number.isFinite(value)) throw new Error("Нет данных по качеству воздуха");
-  return value;
+  return response.json();
 }
 
 function airCategory(value) {
@@ -83,9 +83,15 @@ function airCategory(value) {
 }
 
 async function loadAir() {
+  const districtSelect = document.querySelector("#districtSelect");
+  if (!districtSelect) return;
   const name = document.querySelector("#districtSelect").value;
   try {
-    currentPm25 = await loadAirForDistrict(name);
+    const data = await loadAirForDistrict(name);
+    const value = data.current?.pm2_5;
+    if (typeof value !== "number" || !Number.isFinite(value)) throw new Error("Нет данных по качеству воздуха");
+    currentPm25 = value;
+    renderAirTrend(data.hourly, data.current.time);
     const category = airCategory(currentPm25);
     document.querySelector("#airScore").textContent = Math.round(currentPm25);
     document.querySelector("#airTitle").textContent = category.title;
@@ -103,6 +109,7 @@ async function loadAir() {
     document.querySelector("#airStatus").className = "status-chip";
     document.querySelector("#airStatus").innerHTML = "<i></i>Нет данных";
     currentPm25 = null;
+    renderAirTrend(null);
     document.querySelector("#cigaretteDay").textContent = "—";
     document.querySelector("#cigaretteWeek").textContent = "—";
     document.querySelector("#cigaretteMonth").textContent = "—";
@@ -122,17 +129,21 @@ function weatherDescription(code) {
 }
 
 async function loadWeather() {
+  if (!document.querySelector("#temperature")) return;
   const url = new URL("https://api.open-meteo.com/v1/forecast");
   url.search = new URLSearchParams({
     latitude: 43.2389,
     longitude: 76.8897,
     current: "temperature_2m,relative_humidity_2m,apparent_temperature,wind_speed_10m,wind_direction_10m,weather_code,visibility",
+    hourly: "temperature_2m,precipitation_probability,weather_code",
+    daily: "weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max",
+    forecast_days: "7",
     timezone: "Asia/Almaty",
   });
   try {
     const response = await fetch(url);
     if (!response.ok) throw new Error("Не удалось загрузить погоду");
-    const { current } = await response.json();
+    const { current, hourly, daily } = await response.json();
     const [description, icon] = weatherDescription(current.weather_code);
     document.querySelector("#temperature").textContent = `${Math.round(current.temperature_2m)}°`;
     document.querySelector("#weatherDescription").textContent = description;
@@ -142,20 +153,197 @@ async function loadWeather() {
     currentWindDirection = current.wind_direction_10m;
     document.querySelector("#humidity").textContent = `${current.relative_humidity_2m}%`;
     document.querySelector("#visibility").textContent = `${(current.visibility / 1000).toFixed(1)} км`;
+    updateWeatherTip(current);
     updateWindOverlay();
+    renderHourlyForecast(hourly, current.time);
+    renderDailyForecast(daily);
   } catch (error) {
     document.querySelector("#weatherDescription").textContent = "Погода недоступна";
     document.querySelector("#feelsLike").textContent = error.message;
-    document.querySelector("#windMapLabel").textContent = "Ветер недоступен";
+    const windLabel = document.querySelector("#windMapLabel");
+    if (windLabel) windLabel.textContent = "Ветер недоступен";
+    showWeatherForecastError(error.message);
   }
+}
+
+function updateWeatherTip(current) {
+  const title = document.querySelector("#weatherTipTitle");
+  const message = document.querySelector("#weatherTip");
+  if (!title || !message) return;
+  const code = current.weather_code;
+  if (current.temperature_2m <= 0) {
+    title.textContent = "Оденьтесь потеплее";
+    message.textContent = `На улице ${Math.round(current.temperature_2m)}°, ощущается как ${Math.round(current.apparent_temperature)}°.`;
+  } else if ([71, 73, 75, 77, 85, 86].includes(code)) {
+    title.textContent = "Снег и скользкие тротуары";
+    message.textContent = "Выбирайте обувь с хорошим сцеплением и оставьте время на дорогу.";
+  } else if ([51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 80, 81, 82].includes(code)) {
+    title.textContent = "Не забудьте зонт";
+    message.textContent = "В прогнозе осадки — лёгкая непромокаемая одежда может пригодиться.";
+  } else if (current.wind_speed_10m >= 25) {
+    title.textContent = "Сегодня ветрено";
+    message.textContent = `Ветер до ${Math.round(current.wind_speed_10m)} км/ч: на открытых участках будет прохладнее.`;
+  } else if ([45, 48].includes(code)) {
+    title.textContent = "На дорогах может быть туман";
+    message.textContent = "Будьте внимательны за рулём и закладывайте больше времени на дорогу.";
+  } else {
+    title.textContent = "Проверьте прогноз перед выходом";
+    message.textContent = "Условия могут меняться в течение дня — следите за почасовым графиком ниже.";
+  }
+}
+
+function renderAirTrend(hourly, currentTime) {
+  const chart = document.querySelector("#airTrendChart");
+  if (!chart) return;
+  const summary = document.querySelector("#airTrendSummary");
+  if (!hourly?.time?.length || !hourly.pm2_5?.length) {
+    chart.innerHTML = '<text class="chart-empty" x="360" y="100" text-anchor="middle">Почасовой прогноз недоступен</text>';
+    summary.textContent = "Нет данных";
+    return;
+  }
+
+  const currentIndex = hourly.time.findIndex((time) => time === currentTime);
+  const end = currentIndex >= 0 ? currentIndex + 1 : hourly.time.length;
+  const start = Math.max(0, end - 24);
+  const values = hourly.pm2_5.slice(start, end).map((value, index) => ({
+    value,
+    time: hourly.time[start + index],
+  })).filter((point) => typeof point.value === "number" && Number.isFinite(point.value));
+  if (values.length < 2) {
+    chart.innerHTML = '<text class="chart-empty" x="360" y="100" text-anchor="middle">Недостаточно данных для тренда</text>';
+    summary.textContent = "Нет данных";
+    return;
+  }
+
+  const width = 720;
+  const height = 190;
+  const left = 42;
+  const right = 18;
+  const top = 18;
+  const bottom = 34;
+  const min = Math.max(0, Math.min(...values.map((point) => point.value)) - 3);
+  const max = Math.max(...values.map((point) => point.value)) + 3;
+  const points = values.map((point, index) => ({
+    ...point,
+    x: left + (index / (values.length - 1)) * (width - left - right),
+    y: top + ((max - point.value) / (max - min || 1)) * (height - top - bottom),
+  }));
+  const path = points.map((point, index) => `${index ? "L" : "M"}${point.x.toFixed(1)},${point.y.toFixed(1)}`).join(" ");
+  const first = values[0].value;
+  const last = values[values.length - 1].value;
+  summary.textContent = last < first ? "Уровень снижается" : last > first ? "Уровень растёт" : "Без заметных изменений";
+  chart.innerHTML = `
+    <defs><linearGradient id="airTrendFill" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stop-color="#6f9b72" stop-opacity=".2"/><stop offset="100%" stop-color="#6f9b72" stop-opacity="0"/></linearGradient></defs>
+    ${[0, 1, 2].map((step) => {
+      const y = top + (step / 2) * (height - top - bottom);
+      const label = Math.round(max - (step / 2) * (max - min));
+      return `<line class="chart-grid" x1="${left}" y1="${y}" x2="${width - right}" y2="${y}"/><text class="chart-axis-label" x="${left - 10}" y="${y + 3}" text-anchor="end">${label}</text>`;
+    }).join("")}
+    <path class="chart-area" d="${path} L${points[points.length - 1].x},${height - bottom} L${points[0].x},${height - bottom} Z"/>
+    <path class="chart-line air-line" d="${path}"/>
+    ${points.filter((_, index) => index % 6 === 0 || index === points.length - 1).map((point) => `<circle class="chart-point air-point" cx="${point.x}" cy="${point.y}" r="4"><title>${point.time.slice(11, 16)} · ${formatNumber(point.value)} мкг/м³</title></circle><text class="chart-axis-label" x="${point.x}" y="${height - 10}" text-anchor="middle">${point.time.slice(11, 16)}</text>`).join("")}`;
+}
+
+function renderHourlyForecast(hourly, currentTime) {
+  const chart = document.querySelector("#hourlyChart");
+  if (!chart) return;
+  const message = document.querySelector("#hourlySource");
+  if (!hourly?.time?.length || !hourly.temperature_2m?.length) {
+    chart.innerHTML = '<text class="chart-empty" x="360" y="125" text-anchor="middle">Почасовой прогноз недоступен</text>';
+    message.textContent = "Не удалось получить прогноз на ближайшие часы.";
+    return;
+  }
+
+  const currentIndex = hourly.time.findIndex((time) => time >= currentTime);
+  const start = Math.max(0, currentIndex);
+  const data = hourly.time.slice(start, start + 24).map((time, index) => ({
+    time,
+    temperature: hourly.temperature_2m[start + index],
+    precipitation: hourly.precipitation_probability?.[start + index],
+  })).filter((item) => typeof item.temperature === "number" && Number.isFinite(item.temperature));
+  if (data.length < 2) {
+    chart.innerHTML = '<text class="chart-empty" x="360" y="125" text-anchor="middle">Недостаточно данных для графика</text>';
+    message.textContent = "Почасовой прогноз временно недоступен.";
+    return;
+  }
+
+  const width = 720;
+  const height = 250;
+  const left = 42;
+  const right = 18;
+  const top = 26;
+  const bottom = 34;
+  const temperatures = data.map((item) => item.temperature);
+  const min = Math.floor(Math.min(...temperatures) - 2);
+  const max = Math.ceil(Math.max(...temperatures) + 2);
+  const points = data.map((item, index) => ({
+    ...item,
+    x: left + (index / (data.length - 1)) * (width - left - right),
+    y: top + ((max - item.temperature) / (max - min || 1)) * (height - top - bottom),
+  }));
+  const path = points.map((point, index) => `${index ? "L" : "M"}${point.x.toFixed(1)},${point.y.toFixed(1)}`).join(" ");
+  chart.innerHTML = `
+    ${[0, 1, 2].map((step) => {
+      const y = top + (step / 2) * (height - top - bottom);
+      const label = Math.round(max - (step / 2) * (max - min));
+      return `<line class="chart-grid" x1="${left}" y1="${y}" x2="${width - right}" y2="${y}"/><text class="chart-axis-label" x="${left - 10}" y="${y + 3}" text-anchor="end">${label}°</text>`;
+    }).join("")}
+    ${points.filter((_, index) => index % 3 === 0).map((point) => {
+      const chance = typeof point.precipitation === "number" ? Math.max(0, Math.min(100, point.precipitation)) : 0;
+      const barHeight = (chance / 100) * (height - top - bottom);
+      return `<rect class="precipitation-bar" x="${point.x - 4}" y="${height - bottom - barHeight}" width="8" height="${barHeight}" rx="4"><title>${point.time.slice(11, 16)} · осадки ${chance}%</title></rect>`;
+    }).join("")}
+    <path class="chart-line temperature-line" d="${path}"/>
+    ${points.filter((_, index) => index % 3 === 0).map((point) => `<circle class="chart-point temperature-point" cx="${point.x}" cy="${point.y}" r="4"><title>${point.time.slice(11, 16)} · ${Math.round(point.temperature)}°</title></circle><text class="chart-axis-label" x="${point.x}" y="${height - 10}" text-anchor="middle">${point.time.slice(11, 16)}</text>`).join("")}`;
+
+  const samples = data.filter((_, index) => index % 4 === 0).slice(0, 6);
+  document.querySelector("#hourlyCards").innerHTML = samples.map((item) => {
+    const [description, icon] = weatherDescription(hourly.weather_code?.[hourly.time.indexOf(item.time)]);
+    const chance = typeof item.precipitation === "number" ? `${Math.round(item.precipitation)}%` : "—";
+    return `<div class="hourly-card"><span>${item.time.slice(11, 16)}</span><strong>${Math.round(item.temperature)}°</strong><i>${icon}</i><small>${chance} осадков</small><em>${description}</em></div>`;
+  }).join("");
+  message.textContent = "Прогноз на 24 часа · температура и вероятность любых осадков · Open-Meteo";
+}
+
+function renderDailyForecast(daily) {
+  const container = document.querySelector("#dailyForecast");
+  if (!container) return;
+  if (!daily?.time?.length) {
+    container.innerHTML = '<div class="empty-state">Прогноз на неделю временно недоступен.</div>';
+    return;
+  }
+  const days = daily.time.slice(0, 7).map((date, index) => {
+    const [description, icon] = weatherDescription(daily.weather_code?.[index]);
+    const label = new Intl.DateTimeFormat("ru-RU", { weekday: "short", day: "numeric", month: "short", timeZone: "Asia/Almaty" })
+      .format(new Date(`${date}T12:00:00`));
+    const min = daily.temperature_2m_min?.[index];
+    const max = daily.temperature_2m_max?.[index];
+    const chance = daily.precipitation_probability_max?.[index];
+    return `<article class="daily-card panel"><span>${label}</span><i>${icon}</i><strong>${typeof max === "number" ? `${Math.round(max)}°` : "—"}</strong><small>от ${typeof min === "number" ? `${Math.round(min)}°` : "—"}</small><em>${description}</em><small class="daily-precipitation">${typeof chance === "number" ? `${Math.round(chance)}% осадков` : "Осадки: —"}</small></article>`;
+  });
+  container.innerHTML = days.join("");
+}
+
+function showWeatherForecastError(message) {
+  const source = document.querySelector("#hourlySource");
+  const chart = document.querySelector("#hourlyChart");
+  const daily = document.querySelector("#dailyForecast");
+  if (source) source.textContent = message;
+  if (chart) chart.innerHTML = '<text class="chart-empty" x="360" y="125" text-anchor="middle">Прогноз временно недоступен</text>';
+  if (daily) daily.innerHTML = `<div class="empty-state">${escapeHtml(message)}</div>`;
 }
 
 function getNewYearDate() {
   const now = new Date();
-  const year = now.getFullYear() + 1;
+  const parts = new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Almaty", year: "numeric", month: "numeric", day: "numeric" })
+    .formatToParts(now).reduce((result, part) => {
+      if (part.type !== "literal") result[part.type] = Number(part.value);
+      return result;
+    }, {});
+  const year = parts.year + 1;
   const date = `${year}-01-01`;
   const daysAhead = Math.ceil(
-    (Date.UTC(year, 0, 1) - Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())) / 86400000
+    (Date.UTC(year, 0, 1) - Date.UTC(parts.year, parts.month - 1, parts.day)) / 86400000
   );
   return { date, year, daysAhead };
 }
@@ -169,6 +357,7 @@ function showSnowUnavailable(message) {
 }
 
 async function loadNewYearForecast() {
+  if (!document.querySelector("#snowSummary")) return;
   const target = getNewYearDate();
   document.querySelector("#snowForecastDate").textContent = `1 ЯНВАРЯ ${target.year}`;
   if (target.daysAhead > 16) {
@@ -226,6 +415,19 @@ async function loadNewYearForecast() {
     showSnowUnavailable("Прогноз пока недоступен");
     document.querySelector("#snowDescription").textContent = error.message;
   }
+}
+
+function updateCountdown() {
+  const days = document.querySelector("#countdownDays");
+  if (!days) return;
+  const targetYear = getNewYearDate().year;
+  const newYearInAlmaty = Date.UTC(targetYear, 0, 1) - 5 * 60 * 60 * 1000;
+  const remaining = Math.max(0, newYearInAlmaty - Date.now());
+  const seconds = Math.floor(remaining / 1000);
+  document.querySelector("#countdownDays").textContent = Math.floor(seconds / 86400);
+  document.querySelector("#countdownHours").textContent = String(Math.floor((seconds % 86400) / 3600)).padStart(2, "0");
+  document.querySelector("#countdownMinutes").textContent = String(Math.floor((seconds % 3600) / 60)).padStart(2, "0");
+  document.querySelector("#countdownSeconds").textContent = String(seconds % 60).padStart(2, "0");
 }
 
 function windDirection(degrees) {
@@ -342,8 +544,10 @@ async function deleteReport(id) {
 }
 
 function initMap() {
+  const mapElement = document.querySelector("#map");
+  if (!mapElement) return;
   if (!window.L) {
-    document.querySelector("#map").innerHTML = '<div class="empty-state">Карта не загрузилась. Список наблюдений доступен ниже.</div>';
+    mapElement.innerHTML = '<div class="empty-state">Карта не загрузилась. Список наблюдений доступен ниже.</div>';
     return;
   }
   map = L.map("map", { scrollWheelZoom: false }).setView([43.245, 76.89], 10);
@@ -356,50 +560,44 @@ function initMap() {
   updateWindOverlay();
 }
 
-document.querySelector("#districtSelect").addEventListener("change", loadAir);
-document.querySelector("#hoursRange").addEventListener("input", updateCalculator);
+const districtSelect = document.querySelector("#districtSelect");
+if (districtSelect) districtSelect.addEventListener("change", loadAir);
+const hoursRange = document.querySelector("#hoursRange");
+if (hoursRange) hoursRange.addEventListener("input", updateCalculator);
 document.querySelectorAll(".observation-option").forEach((button) => {
   button.addEventListener("click", () => {
     selectedKind = button.dataset.kind;
     document.querySelectorAll(".observation-option").forEach((option) => option.classList.toggle("selected", option === button));
   });
 });
-document.querySelector("#submitReport").addEventListener("click", submitReport);
+const submitButton = document.querySelector("#submitReport");
+if (submitButton) submitButton.addEventListener("click", submitReport);
 document.querySelector("#refreshButton").addEventListener("click", () => {
-  loadWeather();
-  loadAir();
-  loadNewYearForecast();
-  loadReports();
+  const page = document.body.dataset.page;
+  if (page === "smog") {
+    loadAir();
+    loadReports();
+  } else if (page === "weather") {
+    loadWeather();
+  } else {
+    loadNewYearForecast();
+  }
 });
-document.querySelector("#reportFeed").addEventListener("click", (event) => {
+const reportFeed = document.querySelector("#reportFeed");
+if (reportFeed) reportFeed.addEventListener("click", (event) => {
   const button = event.target.closest(".delete-report");
   if (button) deleteReport(button.dataset.id);
 });
-initMap();
-const navTabs = document.querySelectorAll(".nav-tab");
-navTabs.forEach((tab) => tab.addEventListener("click", () => {
-  navTabs.forEach((item) => {
-    const active = item === tab;
-    item.classList.toggle("active", active);
-    if (active) item.setAttribute("aria-current", "page");
-    else item.removeAttribute("aria-current");
-  });
-}));
-if ("IntersectionObserver" in window) {
-  const tabObserver = new IntersectionObserver((entries) => {
-    const visible = entries.filter((entry) => entry.isIntersecting).sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
-    if (!visible) return;
-    navTabs.forEach((tab) => {
-      const active = tab.dataset.section === visible.target.id;
-      tab.classList.toggle("active", active);
-      if (active) tab.setAttribute("aria-current", "page");
-      else tab.removeAttribute("aria-current");
-    });
-  }, { rootMargin: "-88px 0px -60% 0px", threshold: [0, 0.25, 0.5] });
-  ["home", "weather", "snow"].forEach((id) => tabObserver.observe(document.getElementById(id)));
+const page = document.body.dataset.page;
+if (page === "smog") {
+  initMap();
+  loadAir();
+  loadReports();
+  setInterval(loadReports, 60000);
+} else if (page === "weather") {
+  loadWeather();
+} else if (page === "new-year") {
+  loadNewYearForecast();
+  updateCountdown();
+  setInterval(updateCountdown, 1000);
 }
-loadWeather();
-loadNewYearForecast();
-loadAir();
-loadReports();
-setInterval(loadReports, 60000);

@@ -35,10 +35,23 @@ class ReportApiTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertIn("Смог-патруль".encode(), response.data)
         self.assertIn("Если бы воздух был сигаретами".encode(), response.data)
-        self.assertIn('data-section="home"'.encode(), response.data)
-        self.assertIn('data-section="weather"'.encode(), response.data)
-        self.assertIn('data-section="snow"'.encode(), response.data)
-        self.assertIn('id="snowProbability"'.encode(), response.data)
+        self.assertIn('data-page="smog"'.encode(), response.data)
+        self.assertIn('href="/weather"'.encode(), response.data)
+        self.assertIn('href="/new-year"'.encode(), response.data)
+
+    def test_weather_and_new_year_are_separate_pages(self):
+        weather = self.client.get("/weather")
+        self.assertEqual(weather.status_code, 200)
+        self.assertIn('data-page="weather"'.encode(), weather.data)
+        self.assertIn('id="hourlyChart"'.encode(), weather.data)
+        self.assertIn('id="dailyForecast"'.encode(), weather.data)
+        self.assertNotIn("Смог-патруль".encode(), weather.data)
+
+        new_year = self.client.get("/new-year")
+        self.assertEqual(new_year.status_code, 200)
+        self.assertIn('data-page="new-year"'.encode(), new_year.data)
+        self.assertIn('id="countdownDays"'.encode(), new_year.data)
+        self.assertIn('id="snowProbability"'.encode(), new_year.data)
 
     def test_create_and_delete_only_on_same_device(self):
         created = self.create_report()
