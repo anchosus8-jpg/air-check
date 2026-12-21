@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f3f5ef">
+    <meta name="description" content="Погода, качество воздуха и наблюдения жителей Алматы в одном месте.">
+    <title>Almaty Air Check — воздух и погода</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  </head>
+  <body>
+    <div class="page-shell">
+      <header class="topbar">
+        <a class="brand" href="#" aria-label="Almaty Air Check — главная">
+          <span class="brand-mark"><span></span><span></span><span></span></span>
+          <span>aircheck<span class="brand-dot">.</span></span>
+        </a>
+        <div class="topbar-right">
+          <span class="live-pill"><i></i> Алматы · данные обновляются</span>
+          <button class="icon-button" id="refreshButton" aria-label="Обновить данные" title="Обновить данные">↻</button>
+        </div>
+      </header>
+
+      <main>
+        <section class="intro">
+          <div class="intro-copy">
+            <p class="eyebrow"><span class="eyebrow-line"></span> ЗИМНИЙ ГОРОД · АЛМАТЫ</p>
+            <h1>Дышите<br><span>осознанно.</span></h1>
+            <p class="intro-subtitle">Погода и качество воздуха в вашем районе —<br class="desktop-only"> без сложных цифр, понятным языком.</p>
+          </div>
+          <div class="date-chip"><span class="sun-icon">❄</span><span id="todayLabel">Зимний Алматы</span></div>
+        </section>
+
+        <section class="overview-grid" aria-label="Текущая погода и качество воздуха">
+          <article class="weather-card panel">
+            <div class="card-heading"><span>ПОГОДА СЕЙЧАС</span><span class="weather-symbol" id="weatherIcon">☀</span></div>
+            <div class="weather-main"><span class="temperature" id="temperature">—°</span><div><strong id="weatherDescription">Загружаем погоду</strong><span class="muted" id="feelsLike">Ощущается как —°</span></div></div>
+            <div class="weather-details">
+              <div><span class="detail-icon">↗</span><span><b id="windSpeed">—</b><small>Ветер, км/ч</small></span></div>
+              <div><span class="detail-icon">◌</span><span><b id="humidity">—</b><small>Влажность</small></span></div>
+              <div><span class="detail-icon">⌁</span><span><b id="visibility">—</b><small>Видимость</small></span></div>
+            </div>
+            <p class="weather-source">Погода: Open-Meteo · модельные данные</p>
+          </article>
+
+          <article class="air-card panel">
+            <div class="card-heading"><span>КАЧЕСТВО ВОЗДУХА</span><span class="status-chip" id="airStatus"><i></i> Ожидаем данные</span></div>
+            <div class="air-main">
+              <div class="air-score" id="airScoreWrap"><strong id="airScore">—</strong><span>PM2.5<br>мкг/м³</span></div>
+              <div class="air-copy"><strong id="airTitle">Получаем данные…</strong><p id="airDescription">Прогнозная оценка для Алматы</p></div>
+            </div>
+            <div class="scale-wrap"><div class="scale"><span id="scaleMarker"></span></div><div class="scale-labels"><span>Чисто</span><span>Загрязнено</span></div></div>
+            <p class="weather-source">Open-Meteo · оценка модели, не показания официальной станции</p>
+          </article>
+        </section>
+
+        <section class="section-block calculator-section">
+          <div class="section-heading">
+            <div><p class="eyebrow"><span class="eyebrow-line"></span> ПОНЯТНЫЙ МАСШТАБ</p><h2>Если бы воздух был сигаретами</h2></div>
+            <span class="section-index">01 / 02</span>
+          </div>
+          <div class="calculator panel">
+            <div class="calculator-controls">
+              <label class="field-label" for="districtSelect">Ваш район</label>
+              <div class="select-wrap"><select id="districtSelect">{% for district in districts %}<option value="{{ district }}">{{ district }}</option>{% endfor %}</select><span>⌄</span></div>
+              <label class="field-label hours-label" for="hoursRange">Сколько часов проводите на улице?</label>
+              <div class="range-row"><input id="hoursRange" type="range" min="1" max="24" value="4"><output id="hoursValue" for="hoursRange">4 часа</output></div>
+              <p class="control-hint">Оценка учитывает средний уровень PM2.5 в выбранном районе.</p>
+            </div>
+            <div class="calculator-result">
+              <div class="result-topline"><span>ЭКВИВАЛЕНТ ВЫКУРЕННЫХ СИГАРЕТ</span><span class="info-dot" title="Упрощённое сравнение: 22 мкг/м³ PM2.5 за 24 часа ≈ 1 сигарета. Не является медицинским заключением.">i</span></div>
+              <div class="cigarette-count"><strong id="cigaretteDay">—</strong><span>сигареты<br>за день</span></div>
+              <div class="period-results"><div><strong id="cigaretteWeek">—</strong><span>за неделю</span></div><i></i><div><strong id="cigaretteMonth">—</strong><span>за месяц</span></div></div>
+              <p class="disclaimer">Иллюстративная оценка по формуле Berkeley Earth: 22 мкг/м³ за 24 часа ≈ 1 сигарета. Это сравнение, не медицинский совет.</p>
+            </div>
+          </div>
+        </section>
+
+        <section class="section-block patrol-section">
+          <div class="section-heading patrol-heading">
+            <div><p class="eyebrow"><span class="eyebrow-line"></span> ВАШ ГОРОД · ВАШИ НАБЛЮДЕНИЯ</p><h2>Смог-патруль</h2><p class="section-subtitle">Где пахнет гарью, а где сегодня легко дышится?</p></div>
+            <div class="report-count"><strong id="reportCount">0</strong><span>свежих<br>наблюдений</span></div>
+          </div>
+          <div class="patrol-layout">
+            <div class="map-panel panel">
+              <div class="map-heading"><span>КАРТА НАБЛЮДЕНИЙ</span><span class="map-live"><i></i><span id="windMapLabel">Ветер: загружаем</span></span></div>
+              <div id="map" role="application" aria-label="Карта наблюдений жителей Алматы"></div>
+              <div class="map-legend"><span><i class="legend-dot green"></i>Чисто</span><span><i class="legend-dot orange"></i>Пахнет гарью</span><span><i class="legend-dot red"></i>Плохая видимость</span><span><i class="wind-legend">➤</i>Возможный перенос дыма</span></div>
+            </div>
+            <div class="report-panel panel">
+              <div class="report-form-heading"><div class="report-icon">✳</div><div><strong>Как воздух рядом?</strong><span>Один тап — и соседи в курсе</span></div></div>
+              <label class="field-label" for="reportDistrict">Выберите район</label>
+              <div class="select-wrap report-select"><select id="reportDistrict">{% for district in districts %}<option value="{{ district }}">{{ district }}</option>{% endfor %}</select><span>⌄</span></div>
+              <p class="field-label observation-label">Что вы наблюдаете?</p>
+              <div class="observation-options" role="group" aria-label="Тип наблюдения">
+                <button class="observation-option selected" data-kind="clean" type="button"><span>☀</span>Чисто</button>
+                <button class="observation-option" data-kind="smoke" type="button"><span>〰</span>Пахнет гарью</button>
+                <button class="observation-option" data-kind="haze" type="button"><span>◉</span>Плохая видимость</button>
+              </div>
+              <label class="field-label note-label" for="reportNote">Комментарий <span>необязательно</span></label>
+              <textarea id="reportNote" maxlength="240" rows="2" placeholder="Например, запах особенно сильный у перекрёстка…"></textarea>
+              <button class="submit-report" id="submitReport" type="button">Добавить наблюдение <span>↗</span></button>
+              <p class="form-footnote">Анонимно · запись видна 3 часа · без регистрации</p>
+            </div>
+          </div>
+          <div class="feed-heading"><h3>Последние наблюдения</h3><span id="feedStatus">Данные сообщества</span></div>
+          <div class="report-feed" id="reportFeed"><div class="empty-state">Загружаем наблюдения…</div></div>
+        </section>
+      </main>
+
+      <footer><a class="brand footer-brand" href="#"><span class="brand-mark"><span></span><span></span><span></span></span><span>aircheck<span class="brand-dot">.</span></span></a><span>Маленький шаг к большему пониманию города.</span><span class="footer-note">Алматы · MVP 2026</span></footer>
+    </div>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="{{ url_for('static', filename='app.js') }}"></script>
+  </body>
+</html>
