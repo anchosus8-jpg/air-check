@@ -15,10 +15,15 @@
   <body>
     <div class="page-shell">
       <header class="topbar">
-        <a class="brand" href="#" aria-label="Almaty Air Check — главная">
+        <a class="brand" href="#home" aria-label="Almaty Air Check — главная">
           <span class="brand-mark"><span></span><span></span><span></span></span>
           <span>aircheck<span class="brand-dot">.</span></span>
         </a>
+        <nav class="primary-nav" aria-label="Основная навигация">
+          <a class="nav-tab active" href="#home" data-section="home" aria-current="page">Главная</a>
+          <a class="nav-tab" href="#weather" data-section="weather">Погода</a>
+          <a class="nav-tab" href="#snow" data-section="snow">Новый год</a>
+        </nav>
         <div class="topbar-right">
           <span class="live-pill"><i></i> Алматы · данные обновляются</span>
           <button class="icon-button" id="refreshButton" aria-label="Обновить данные" title="Обновить данные">↻</button>
@@ -26,7 +31,7 @@
       </header>
 
       <main>
-        <section class="intro">
+        <section class="intro" id="home">
           <div class="intro-copy">
             <p class="eyebrow"><span class="eyebrow-line"></span> ЗИМНИЙ ГОРОД · АЛМАТЫ</p>
             <h1>Дышите<br><span>осознанно.</span></h1>
@@ -35,7 +40,7 @@
           <div class="date-chip"><span class="sun-icon">❄</span><span id="todayLabel">Зимний Алматы</span></div>
         </section>
 
-        <section class="overview-grid" aria-label="Текущая погода и качество воздуха">
+        <section class="overview-grid" id="weather" aria-label="Текущая погода и качество воздуха">
           <article class="weather-card panel">
             <div class="card-heading"><span>ПОГОДА СЕЙЧАС</span><span class="weather-symbol" id="weatherIcon">☀</span></div>
             <div class="weather-main"><span class="temperature" id="temperature">—°</span><div><strong id="weatherDescription">Загружаем погоду</strong><span class="muted" id="feelsLike">Ощущается как —°</span></div></div>
@@ -55,6 +60,25 @@
             </div>
             <div class="scale-wrap"><div class="scale"><span id="scaleMarker"></span></div><div class="scale-labels"><span>Чисто</span><span>Загрязнено</span></div></div>
             <p class="weather-source">Open-Meteo · оценка модели, не показания официальной станции</p>
+          </article>
+        </section>
+
+        <section class="section-block snow-section" id="snow">
+          <div class="section-heading">
+            <div><p class="eyebrow"><span class="eyebrow-line"></span> НОВОГОДНИЙ ПРОГНОЗ · АЛМАТЫ</p><h2>Будет ли снег на Новый год?</h2></div>
+            <span class="section-index" id="snowForecastDate">1 ЯНВАРЯ</span>
+          </div>
+          <article class="snow-card panel">
+            <div class="snow-status">
+              <span class="snowflake-icon" id="snowIcon" aria-hidden="true">❄</span>
+              <div><span class="snow-kicker">ПРОГНОЗ МОДЕЛИ</span><strong id="snowSummary">Загружаем прогноз…</strong><p id="snowDescription">Проверяем, доступен ли прогноз для даты.</p></div>
+            </div>
+            <div class="snow-metrics">
+              <div><span>Вероятность осадков</span><strong id="snowProbability">—</strong></div>
+              <div><span>Снег по модели</span><strong id="snowfallAmount">—</strong></div>
+              <div><span>Температура</span><strong id="snowTemperature">—</strong></div>
+            </div>
+            <p class="snow-disclaimer" id="snowDisclaimer">Это прогноз модели, он может измениться. Вероятность осадков не равна вероятности именно снегопада.</p>
           </article>
         </section>
 

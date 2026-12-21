@@ -150,6 +150,84 @@ async function loadWeather() {
   }
 }
 
+function getNewYearDate() {
+  const now = new Date();
+  const year = now.getFullYear() + 1;
+  const date = `${year}-01-01`;
+  const daysAhead = Math.ceil(
+    (Date.UTC(year, 0, 1) - Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())) / 86400000
+  );
+  return { date, year, daysAhead };
+}
+
+function showSnowUnavailable(message) {
+  document.querySelector("#snowSummary").textContent = message;
+  document.querySelector("#snowDescription").textContent = "";
+  document.querySelector("#snowProbability").textContent = "—";
+  document.querySelector("#snowfallAmount").textContent = "—";
+  document.querySelector("#snowTemperature").textContent = "—";
+}
+
+async function loadNewYearForecast() {
+  const target = getNewYearDate();
+  document.querySelector("#snowForecastDate").textContent = `1 ЯНВАРЯ ${target.year}`;
+  if (target.daysAhead > 16) {
+    showSnowUnavailable("Пока рано для прогноза");
+    document.querySelector("#snowDescription").textContent = "Прогноз появится примерно за 16 дней до Нового года.";
+    return;
+  }
+
+  const url = new URL("https://api.open-meteo.com/v1/forecast");
+  url.search = new URLSearchParams({
+    latitude: 43.2389,
+    longitude: 76.8897,
+    daily: "weather_code,precipitation_probability_max,snowfall_sum,temperature_2m_min,temperature_2m_max",
+    timezone: "Asia/Almaty",
+    forecast_days: "16",
+  });
+
+  try {
+    const response = await fetch(url);
+    if (!response.ok) throw new Error("Сервис прогноза временно недоступен");
+    const { daily } = await response.json();
+    const index = daily?.time?.indexOf(target.date) ?? -1;
+    if (index < 0) throw new Error("Модель пока не публикует прогноз на эту дату");
+
+    const snowfallValue = daily.snowfall_sum?.[index];
+    const precipitationValue = daily.precipitation_probability_max?.[index];
+    const minimumValue = daily.temperature_2m_min?.[index];
+    const maximumValue = daily.temperature_2m_max?.[index];
+    const codeValue = daily.weather_code?.[index];
+    const snowfall = typeof snowfallValue === "number" && Number.isFinite(snowfallValue) ? snowfallValue : null;
+    const precipitationChance = typeof precipitationValue === "number" && Number.isFinite(precipitationValue) ? precipitationValue : null;
+    const minimum = typeof minimumValue === "number" && Number.isFinite(minimumValue) ? minimumValue : null;
+    const maximum = typeof maximumValue === "number" && Number.isFinite(maximumValue) ? maximumValue : null;
+    const code = typeof codeValue === "number" && Number.isFinite(codeValue) ? codeValue : -1;
+    const hasSnowfall = snowfall !== null && snowfall > 0;
+    const [description] = weatherDescription(code);
+
+    document.querySelector("#snowIcon").textContent = hasSnowfall ? "❄" : "☃";
+    document.querySelector("#snowSummary").textContent = hasSnowfall
+      ? "Снегопад есть в прогнозе модели"
+      : "Снегопад пока не прогнозируется";
+    document.querySelector("#snowDescription").textContent = `${description} · прогноз на весь день 1 января`;
+    document.querySelector("#snowProbability").textContent = precipitationChance !== null
+      ? `${Math.round(precipitationChance)}%`
+      : "нет данных";
+    document.querySelector("#snowfallAmount").textContent = snowfall !== null
+      ? `${snowfall.toLocaleString("ru-RU", { maximumFractionDigits: 1 })} см`
+      : "нет данных";
+    document.querySelector("#snowTemperature").textContent = minimum !== null && maximum !== null
+      ? `${Math.round(minimum)}°…${Math.round(maximum)}°`
+      : "нет данных";
+    document.querySelector("#snowDisclaimer").textContent =
+      "Прогноз модели Open-Meteo на весь день 1 января и он может измениться. Вероятность осадков не равна вероятности именно снегопада.";
+  } catch (error) {
+    showSnowUnavailable("Прогноз пока недоступен");
+    document.querySelector("#snowDescription").textContent = error.message;
+  }
+}
+
 function windDirection(degrees) {
   return ["С", "СВ", "В", "ЮВ", "Ю", "ЮЗ", "З", "СЗ"][Math.round(degrees / 45) % 8];
 }
@@ -290,6 +368,7 @@ document.querySelector("#submitReport").addEventListener("click", submitReport);
 document.querySelector("#refreshButton").addEventListener("click", () => {
   loadWeather();
   loadAir();
+  loadNewYearForecast();
   loadReports();
 });
 document.querySelector("#reportFeed").addEventListener("click", (event) => {
@@ -297,7 +376,30 @@ document.querySelector("#reportFeed").addEventListener("click", (event) => {
   if (button) deleteReport(button.dataset.id);
 });
 initMap();
+const navTabs = document.querySelectorAll(".nav-tab");
+navTabs.forEach((tab) => tab.addEventListener("click", () => {
+  navTabs.forEach((item) => {
+    const active = item === tab;
+    item.classList.toggle("active", active);
+    if (active) item.setAttribute("aria-current", "page");
+    else item.removeAttribute("aria-current");
+  });
+}));
+if ("IntersectionObserver" in window) {
+  const tabObserver = new IntersectionObserver((entries) => {
+    const visible = entries.filter((entry) => entry.isIntersecting).sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
+    if (!visible) return;
+    navTabs.forEach((tab) => {
+      const active = tab.dataset.section === visible.target.id;
+      tab.classList.toggle("active", active);
+      if (active) tab.setAttribute("aria-current", "page");
+      else tab.removeAttribute("aria-current");
+    });
+  }, { rootMargin: "-88px 0px -60% 0px", threshold: [0, 0.25, 0.5] });
+  ["home", "weather", "snow"].forEach((id) => tabObserver.observe(document.getElementById(id)));
+}
 loadWeather();
+loadNewYearForecast();
 loadAir();
 loadReports();
 setInterval(loadReports, 60000);

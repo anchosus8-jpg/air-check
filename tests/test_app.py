@@ -35,6 +35,10 @@ class ReportApiTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertIn("Смог-патруль".encode(), response.data)
         self.assertIn("Если бы воздух был сигаретами".encode(), response.data)
+        self.assertIn('data-section="home"'.encode(), response.data)
+        self.assertIn('data-section="weather"'.encode(), response.data)
+        self.assertIn('data-section="snow"'.encode(), response.data)
+        self.assertIn('id="snowProbability"'.encode(), response.data)
 
     def test_create_and_delete_only_on_same_device(self):
         created = self.create_report()
