@@ -35,3 +35,9 @@ python app.py
 ```powershell
 python -m unittest discover -s tests
 ```
+
+## Защита проекта
+
+- [Сценарий выступления и живого демо](DEFENSE.md)
+- Презентация: `presentation/AI_CORE_Defense.pptx` (10 слайдов)
+- Пересборка презентации требует `python-pptx` и Pillow; эти пакеты не нужны для запуска приложения.
