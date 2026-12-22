@@ -1,5 +1,6 @@
 import os
 import sqlite3
+import tempfile
 from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
 
@@ -8,7 +9,22 @@ from flask import Flask, jsonify, render_template, request
 
 app = Flask(__name__)
 app.config["JSON_AS_ASCII"] = False
-DATABASE = os.path.join(app.instance_path, "aircheck.sqlite3")
+
+
+def default_database_path():
+    vercel_runtime = any(
+        os.environ.get(key) for key in ("VERCEL", "VERCEL_ENV", "VERCEL_URL")
+    )
+    instance_parent = os.path.dirname(app.instance_path)
+    database_dir = (
+        tempfile.gettempdir()
+        if vercel_runtime or not os.access(instance_parent, os.W_OK)
+        else app.instance_path
+    )
+    return os.path.join(database_dir, "aircheck.sqlite3")
+
+
+DATABASE = os.environ.get("AIR_CHECK_DATABASE", default_database_path())
 
 DISTRICTS = {
     "Алмалинский": (43.257, 76.911),
@@ -30,7 +46,7 @@ REPORT_TITLES = {
 
 @contextmanager
 def get_db():
-    os.makedirs(app.instance_path, exist_ok=True)
+    os.makedirs(os.path.dirname(DATABASE) or ".", exist_ok=True)
     connection = sqlite3.connect(DATABASE)
     connection.row_factory = sqlite3.Row
     try:
@@ -97,6 +113,11 @@ def weather_page():
 @app.get("/new-year")
 def new_year_page():
     return render_template("index.html", districts=list(DISTRICTS), page="new-year")
+
+
+@app.get("/terms")
+def terms_page():
+    return render_template("index.html", districts=list(DISTRICTS), page="terms")
 
 
 @app.get("/api/districts")

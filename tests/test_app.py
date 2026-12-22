@@ -38,6 +38,7 @@ class ReportApiTests(unittest.TestCase):
         self.assertIn('data-page="smog"'.encode(), response.data)
         self.assertIn('href="/weather"'.encode(), response.data)
         self.assertIn('href="/new-year"'.encode(), response.data)
+        self.assertIn('href="/terms"'.encode(), response.data)
 
     def test_weather_and_new_year_are_separate_pages(self):
         weather = self.client.get("/weather")
@@ -52,6 +53,15 @@ class ReportApiTests(unittest.TestCase):
         self.assertIn('data-page="new-year"'.encode(), new_year.data)
         self.assertIn('id="countdownDays"'.encode(), new_year.data)
         self.assertIn('id="snowProbability"'.encode(), new_year.data)
+
+    def test_terms_page_explains_weather_and_air_values(self):
+        response = self.client.get("/terms")
+        self.assertEqual(response.status_code, 200)
+        self.assertIn('data-page="terms"'.encode(), response.data)
+        self.assertIn("PM2.5".encode(), response.data)
+        self.assertIn("Вероятность осадков".encode(), response.data)
+        self.assertIn("Цветной круг на карте".encode(), response.data)
+        self.assertIn('aria-current="page"'.encode(), response.data)
 
     def test_create_and_delete_only_on_same_device(self):
         created = self.create_report()

@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#f3f5ef">
     <meta name="description" content="Погода, качество воздуха и наблюдения жителей Алматы в одном месте.">
-    <title>{% if page == "smog" %}Смог и качество воздуха{% elif page == "weather" %}Погода в Алматы{% else %}Новый год в Алматы{% endif %} — Air Check</title>
+    <title>{% if page == "smog" %}Смог и качество воздуха{% elif page == "weather" %}Погода в Алматы{% elif page == "terms" %}Термины и пояснения{% else %}Новый год в Алматы{% endif %} — Air Check</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -23,10 +23,11 @@
           <a class="nav-tab{% if page == 'smog' %} active{% endif %}" href="{{ url_for('index') }}"{% if page == 'smog' %} aria-current="page"{% endif %}>Смог</a>
           <a class="nav-tab{% if page == 'weather' %} active{% endif %}" href="{{ url_for('weather_page') }}"{% if page == 'weather' %} aria-current="page"{% endif %}>Погода</a>
           <a class="nav-tab{% if page == 'new-year' %} active{% endif %}" href="{{ url_for('new_year_page') }}"{% if page == 'new-year' %} aria-current="page"{% endif %}>Новый год</a>
+          <a class="nav-tab{% if page == 'terms' %} active{% endif %}" href="{{ url_for('terms_page') }}"{% if page == 'terms' %} aria-current="page"{% endif %}>Термины</a>
         </nav>
         <div class="topbar-right">
-          <span class="live-pill"><i></i> Алматы · данные обновляются</span>
-          <button class="icon-button" id="refreshButton" aria-label="Обновить данные" title="Обновить данные">↻</button>
+          <span class="live-pill"><i></i> {% if page == "terms" %}Подсказки по показателям{% else %}Алматы · данные обновляются{% endif %}</span>
+          {% if page != "terms" %}<button class="icon-button" id="refreshButton" aria-label="Обновить данные" title="Обновить данные">↻</button>{% endif %}
         </div>
       </header>
 
@@ -102,7 +103,14 @@
               <div class="map-panel panel">
                 <div class="map-heading"><span>КАРТА НАБЛЮДЕНИЙ</span><span class="map-live"><i></i><span id="windMapLabel">Ветер: загружаем</span></span></div>
                 <div id="map" role="application" aria-label="Карта наблюдений жителей Алматы"></div>
-                <div class="map-legend"><span><i class="legend-dot green"></i>Чисто</span><span><i class="legend-dot orange"></i>Пахнет гарью</span><span><i class="legend-dot red"></i>Плохая видимость</span><span><i class="wind-legend">➤</i>Возможный перенос дыма</span></div>
+                <div class="map-legend">
+                  <span><i class="legend-dot green"></i>Чисто</span>
+                  <span><i class="legend-dot orange"></i>Пахнет гарью</span>
+                  <span><i class="legend-dot red"></i>Плохая видимость</span>
+                  <span><i class="haze-legend"></i>Условная зона смога</span>
+                  <span><i class="wind-legend">➤</i>Возможный перенос дыма</span>
+                </div>
+                <p class="map-note">Метки привязаны к центру района. Цветной круг показывает ориентировочную зону наблюдения, а не измеренную концентрацию.</p>
               </div>
               <div class="report-panel panel">
                 <div class="report-form-heading"><div class="report-icon">✳</div><div><strong>Как воздух рядом?</strong><span>Один тап — и соседи в курсе</span></div></div>
@@ -168,6 +176,133 @@
             <div class="section-heading"><div><p class="eyebrow"><span class="eyebrow-line"></span> ВПЕРЁДИ</p><h2>На ближайшую неделю</h2></div></div>
             <div class="daily-grid" id="dailyForecast"><div class="empty-state">Загружаем прогноз…</div></div>
           </section>
+        {% elif page == "terms" %}
+          <section class="intro terms-intro">
+            <div class="intro-copy">
+              <p class="eyebrow"><span class="eyebrow-line"></span> СЛОВАРЬ · ПРОСТЫЕ ОБЪЯСНЕНИЯ</p>
+              <h1>Цифры,<br><span>которые понятны.</span></h1>
+              <p class="intro-subtitle">Что означают показатели на страницах смога, погоды и новогоднего прогноза — с примерами.</p>
+            </div>
+            <div class="date-chip"><span class="sun-icon">i</span><span>Без сложных слов</span></div>
+          </section>
+
+          <div class="terms-note panel">
+            <span class="terms-note-icon">✳</span>
+            <p><strong>Коротко о точности.</strong> Погода и PM2.5 — оценки модели Open-Meteo. Цветные зоны на карте — визуальная подсказка по сообщениям жителей, а не показания датчиков.</p>
+          </div>
+
+          <section class="terms-group" aria-labelledby="air-terms-title">
+            <div class="terms-group-heading"><span>01</span><div><p class="eyebrow">ВОЗДУХ</p><h2 id="air-terms-title">Качество воздуха</h2></div></div>
+            <div class="terms-grid">
+              <article class="term-card panel">
+                <span class="term-label">Показатель</span><h3>PM2.5</h3>
+                <p>Очень мелкие частицы в воздухе. Число показывает их массу в одном кубическом метре.</p>
+                <div class="term-example"><strong>Пример</strong><span>PM2.5 = 20 мкг/м³ означает примерно 20 микрограммов частиц в кубометре воздуха. Ниже — чище.</span></div>
+              </article>
+              <article class="term-card panel">
+                <span class="term-label">Единицы</span><h3>мкг/м³</h3>
+                <p>Микрограмм на кубический метр — единица массы частиц в объёме воздуха.</p>
+                <div class="term-example"><strong>Пример</strong><span>Это очень маленькая масса: один микрограмм — одна миллионная грамма.</span></div>
+              </article>
+              <article class="term-card panel">
+                <span class="term-label">Цвет статуса</span><h3>Хороший · умеренный · высокий</h3>
+                <p>Упрощённые категории интерфейса для модельного PM2.5: хороший — до 15, умеренный — больше 15 и до 35, высокий — выше 35 мкг/м³.</p>
+                <div class="term-example"><strong>Пример</strong><span>При значении 28 мкг/м³ карточка покажет «Умеренный». Это ориентир приложения, не официальный норматив.</span></div>
+              </article>
+              <article class="term-card panel">
+                <span class="term-label">Иллюстративный расчёт</span><h3>Сигаретный эквивалент</h3>
+                <p>Грубое сравнение воздействия частиц: PM2.5 × часы на улице ÷ 24 ÷ 22. Оно не означает, что воздух равен курению, и не является медицинским выводом.</p>
+                <div class="term-example"><strong>Пример</strong><span>При 22 мкг/м³ и 24 часах расчёт даст около 1 условной сигареты за день.</span></div>
+              </article>
+              <article class="term-card panel">
+                <span class="term-label">Источник</span><h3>Модельные данные</h3>
+                <p>Open-Meteo рассчитывает условия для координат района. Это не прямое измерение городской станции.</p>
+                <div class="term-example"><strong>Пример</strong><span>Значение может отличаться от датчика рядом с вашим домом и обновляться при новом прогнозе.</span></div>
+              </article>
+            </div>
+          </section>
+
+          <section class="terms-group" aria-labelledby="weather-terms-title">
+            <div class="terms-group-heading"><span>02</span><div><p class="eyebrow">ПОГОДА</p><h2 id="weather-terms-title">Показатели и прогноз</h2></div></div>
+            <div class="terms-grid">
+              <article class="term-card panel">
+                <span class="term-label">Ощущения</span><h3>Ощущается как</h3>
+                <p>Расчётное ощущение температуры с учётом погодных условий, например ветра.</p>
+                <div class="term-example"><strong>Пример</strong><span>На термометре −5°, а из-за ветра ощущается как −10°.</span></div>
+              </article>
+              <article class="term-card panel">
+                <span class="term-label">Влажность</span><h3>% относительной влажности</h3>
+                <p>Насколько воздух близок к насыщению водяным паром при текущей температуре.</p>
+                <div class="term-example"><strong>Пример</strong><span>70% — это не «70% воды в воздухе», а относительная мера влажности.</span></div>
+              </article>
+              <article class="term-card panel">
+                <span class="term-label">Ветер</span><h3>Скорость и направление</h3>
+                <p>Скорость показана в км/ч. Название стороны света обычно говорит, откуда дует ветер; стрелка на карте условно показывает, куда он может переносить дым.</p>
+                <div class="term-example"><strong>Пример</strong><span>Северный ветер дует с севера; возможный перенос — примерно на юг.</span></div>
+              </article>
+              <article class="term-card panel">
+                <span class="term-label">Видимость</span><h3>км</h3>
+                <p>Расстояние, на котором объекты ещё различимы в атмосфере. Данные API приходят в метрах и показываются в километрах.</p>
+                <div class="term-example"><strong>Пример</strong><span>Видимость 5,2 км — это 5 200 метров по модельной оценке.</span></div>
+              </article>
+              <article class="term-card panel">
+                <span class="term-label">Вероятность</span><h3>Вероятность осадков</h3>
+                <p>Оценка шанса любых осадков за указанный период. Это не вероятность именно снега.</p>
+                <div class="term-example"><strong>Пример</strong><span>40% — модель оценивает шанс осадков как 40%; дождь это будет или снег, показывает отдельное описание погоды.</span></div>
+              </article>
+              <article class="term-card panel">
+                <span class="term-label">Снег</span><h3>Снегопад и сантиметры</h3>
+                <p>Снегопад означает, что модель ожидает снег. Количество указано в сантиметрах; прогноз может измениться.</p>
+                <div class="term-example"><strong>Пример</strong><span>2,5 см — расчётное количество снега за весь день, а не высота сугроба у вашего дома.</span></div>
+              </article>
+              <article class="term-card panel">
+                <span class="term-label">Горизонт</span><h3>24 часа · 7 дней · до 16 дней</h3>
+                <p>Почасовой график охватывает сутки, обычный прогноз — неделю. Новогодний расчёт показывается, только если дата попала в доступный горизонт модели.</p>
+                <div class="term-example"><strong>Пример</strong><span>Если до 1 января больше 16 дней, модель ещё не даёт прогноз для этой даты.</span></div>
+              </article>
+              <article class="term-card panel">
+                <span class="term-label">Значки</span><h3>Символы погоды</h3>
+                <p>Солнце, облако, дождь и снег — короткая подпись к погодному состоянию из прогноза.</p>
+                <div class="term-example"><strong>Пример</strong><span>Снежинка и слово «Снег» — модель ожидает снег; значок сам по себе не показывает его количество.</span></div>
+              </article>
+              <article class="term-card panel">
+                <span class="term-label">Время</span><h3>Отсчёт до полуночи Алматы</h3>
+                <p>Обратный отсчёт ведётся до Нового года по времени Алматы — UTC+5.</p>
+                <div class="term-example"><strong>Пример</strong><span>Когда в Алматы наступает 00:00 1 января, таймер обнуляется.</span></div>
+              </article>
+            </div>
+          </section>
+
+          <section class="terms-group" aria-labelledby="map-terms-title">
+            <div class="terms-group-heading"><span>03</span><div><p class="eyebrow">КАРТА И СООБЩЕНИЯ</p><h2 id="map-terms-title">Что показывают метки</h2></div></div>
+            <div class="terms-grid">
+              <article class="term-card panel">
+                <span class="term-label">Наблюдения жителей</span><h3>Чисто · гарь · плохая видимость</h3>
+                <p>Это сообщения людей о том, что они заметили, а не измерения концентрации загрязнений.</p>
+                <div class="term-example"><strong>Пример</strong><span>Жёлтая метка — кто-то сообщил о запахе гари; красная — о плохой видимости.</span></div>
+              </article>
+              <article class="term-card panel">
+                <span class="term-label">Визуальный слой</span><h3>Цветной круг на карте</h3>
+                <p>Полупрозрачная область помогает заметить тип сообщения. Её размер условный, не показывает точную границу смога.</p>
+                <div class="term-example"><strong>Пример</strong><span>Красный круг вокруг метки — сигнал о плохой видимости, не замер воздуха на всей территории круга.</span></div>
+              </article>
+              <article class="term-card panel">
+                <span class="term-label">Точность места</span><h3>Центр района</h3>
+                <p>Метка ставится в условный центр выбранного района. Геолокация телефона не запрашивается.</p>
+                <div class="term-example"><strong>Пример</strong><span>Выбрали Медеуский — метка появится на карте примерно в центре района, даже если вы у его границы.</span></div>
+              </article>
+              <article class="term-card panel">
+                <span class="term-label">Приватность и срок</span><h3>Анонимно · 3 часа</h3>
+                <p>Имя не требуется. Запись видна на карте и в ленте до трёх часов; автор может удалить её из того же браузера.</p>
+                <div class="term-example"><strong>Пример</strong><span>Добавили сообщение утром — оно исчезнет автоматически примерно через три часа.</span></div>
+              </article>
+            </div>
+          </section>
+
+          <div class="terms-footer panel">
+            <span>Не нашли слово?</span>
+            <p>Посмотрите на странице <a href="{{ url_for('index') }}">«Смог»</a>, <a href="{{ url_for('weather_page') }}">«Погода»</a> или <a href="{{ url_for('new_year_page') }}">«Новый год»</a> — рядом с показателями есть подсказки.</p>
+          </div>
         {% else %}
           <section class="intro">
             <div class="intro-copy">

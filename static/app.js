@@ -19,6 +19,7 @@ let currentPm25 = null;
 let currentWindDirection = null;
 let map;
 let reportLayer;
+let reportZoneLayer;
 let windLayer;
 let toastTimer;
 
@@ -479,10 +480,35 @@ function renderReports(reports) {
   }
   if (reportLayer) {
     reportLayer.clearLayers();
+    reportZoneLayer.clearLayers();
     reports.forEach((report) => {
       const kind = reportKinds[report.kind];
-      const icon = L.divIcon({ className: "", html: `<div class="map-marker ${kind.color}"></div>`, iconSize: [17, 17], iconAnchor: [8, 8] });
-      L.marker([report.latitude, report.longitude], { icon }).bindPopup(`<strong>${kind.title}</strong>${escapeHtml(report.district)} район${report.note ? `<br>${escapeHtml(report.note)}` : ""}<br><span style="color:#88938b">${formatAge(report.age_minutes)}</span>`).addTo(reportLayer);
+      const location = [report.latitude, report.longitude];
+      const zoneRadius = report.kind === "smoke" ? 400 : report.kind === "haze" ? 600 : 0;
+      if (zoneRadius) {
+        const zoneColor = report.kind === "smoke" ? "#d7a24f" : "#bd6658";
+        L.circle(location, {
+          radius: zoneRadius,
+          color: zoneColor,
+          fillColor: zoneColor,
+          fillOpacity: 0.17,
+          opacity: 0.5,
+          weight: 1.5,
+          interactive: false,
+        }).addTo(reportZoneLayer);
+      }
+      const icon = L.divIcon({
+        className: "",
+        html: `<div class="map-marker ${kind.color}" aria-hidden="true"></div>`,
+        iconSize: [22, 22],
+        iconAnchor: [11, 11],
+      });
+      const zoneDescription = zoneRadius
+        ? `<br><span class="map-popup-zone">Условный радиус зоны: ${zoneRadius} м</span>`
+        : "";
+      L.marker(location, { icon }).bindPopup(
+        `<strong>${kind.title}</strong>${escapeHtml(report.district)} район${zoneDescription}${report.note ? `<br>${escapeHtml(report.note)}` : ""}<br><span style="color:#88938b">${formatAge(report.age_minutes)}</span>`
+      ).addTo(reportLayer);
     });
   }
 }
@@ -555,6 +581,7 @@ function initMap() {
     attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
     maxZoom: 18,
   }).addTo(map);
+  reportZoneLayer = L.layerGroup().addTo(map);
   reportLayer = L.layerGroup().addTo(map);
   windLayer = L.layerGroup().addTo(map);
   updateWindOverlay();
@@ -572,14 +599,15 @@ document.querySelectorAll(".observation-option").forEach((button) => {
 });
 const submitButton = document.querySelector("#submitReport");
 if (submitButton) submitButton.addEventListener("click", submitReport);
-document.querySelector("#refreshButton").addEventListener("click", () => {
+const refreshButton = document.querySelector("#refreshButton");
+if (refreshButton) refreshButton.addEventListener("click", () => {
   const page = document.body.dataset.page;
   if (page === "smog") {
     loadAir();
     loadReports();
   } else if (page === "weather") {
     loadWeather();
-  } else {
+  } else if (page === "new-year") {
     loadNewYearForecast();
   }
 });
