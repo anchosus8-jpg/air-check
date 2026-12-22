@@ -45,6 +45,74 @@ function formatNumber(number) {
   return new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 1 }).format(number);
 }
 
+function bindChartTooltip(chart, points, tooltipId, createContent) {
+  const tooltip = document.querySelector(`#${tooltipId}`);
+  if (!tooltip) return;
+
+  const showTooltip = (element) => {
+    const point = points[Number(element.dataset.chartPoint)];
+    if (!point) return;
+    const content = createContent(point);
+    tooltip.replaceChildren();
+
+    const header = document.createElement("div");
+    header.className = "chart-tooltip-header";
+    const heading = document.createElement("span");
+    heading.textContent = content.heading;
+    header.appendChild(heading);
+    if (content.badge) {
+      const badge = document.createElement("span");
+      badge.className = `chart-tooltip-badge ${content.badgeClass || ""}`;
+      badge.textContent = content.badge;
+      header.appendChild(badge);
+    }
+
+    const value = document.createElement("strong");
+    value.className = "chart-tooltip-value";
+    value.textContent = content.value;
+    tooltip.append(header, value);
+    content.details.forEach((detail) => {
+      const line = document.createElement("span");
+      line.className = "chart-tooltip-detail";
+      line.textContent = detail;
+      tooltip.appendChild(line);
+    });
+
+    element.setAttribute("aria-label", content.accessibleLabel);
+    element.setAttribute("aria-describedby", tooltip.id);
+    tooltip.hidden = false;
+
+    const panel = chart.parentElement;
+    const panelRect = panel.getBoundingClientRect();
+    const svgPoint = chart.createSVGPoint();
+    svgPoint.x = point.x;
+    svgPoint.y = point.y;
+    const screenPoint = svgPoint.matrixTransform(chart.getScreenCTM());
+    const anchorX = screenPoint.x - panelRect.left;
+    const anchorY = screenPoint.y - panelRect.top;
+    const left = Math.max(8, Math.min(
+      anchorX - tooltip.offsetWidth / 2,
+      panel.clientWidth - tooltip.offsetWidth - 8,
+    ));
+    const above = anchorY - tooltip.offsetHeight - 12;
+    const top = above >= 8
+      ? above
+      : Math.min(anchorY + 12, panel.clientHeight - tooltip.offsetHeight - 8);
+    tooltip.style.left = `${left}px`;
+    tooltip.style.top = `${Math.max(8, top)}px`;
+  };
+
+  const hideTooltip = () => {
+    tooltip.hidden = true;
+  };
+  chart.querySelectorAll(".chart-point").forEach((point) => {
+    point.addEventListener("pointerenter", () => showTooltip(point));
+    point.addEventListener("pointerleave", hideTooltip);
+    point.addEventListener("focus", () => showTooltip(point));
+    point.addEventListener("blur", hideTooltip);
+  });
+}
+
 function updateCalculator() {
   const hours = Number(document.querySelector("#hoursRange").value);
   document.querySelector("#hoursValue").value = `${hours} ${hours === 1 ? "час" : hours < 5 ? "часа" : "часов"}`;
@@ -233,6 +301,7 @@ function renderAirTrend(hourly, currentTime) {
   const first = values[0].value;
   const last = values[values.length - 1].value;
   summary.textContent = last < first ? "Уровень снижается" : last > first ? "Уровень растёт" : "Без заметных изменений";
+  const visiblePoints = points.filter((_, index) => index % 6 === 0 || index === points.length - 1);
   chart.innerHTML = `
     <defs><linearGradient id="airTrendFill" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stop-color="#6f9b72" stop-opacity=".2"/><stop offset="100%" stop-color="#6f9b72" stop-opacity="0"/></linearGradient></defs>
     ${[0, 1, 2].map((step) => {
@@ -242,7 +311,19 @@ function renderAirTrend(hourly, currentTime) {
     }).join("")}
     <path class="chart-area" d="${path} L${points[points.length - 1].x},${height - bottom} L${points[0].x},${height - bottom} Z"/>
     <path class="chart-line air-line" d="${path}"/>
-    ${points.filter((_, index) => index % 6 === 0 || index === points.length - 1).map((point) => `<circle class="chart-point air-point" cx="${point.x}" cy="${point.y}" r="4"><title>${point.time.slice(11, 16)} · ${formatNumber(point.value)} мкг/м³</title></circle><text class="chart-axis-label" x="${point.x}" y="${height - 10}" text-anchor="middle">${point.time.slice(11, 16)}</text>`).join("")}`;
+    ${visiblePoints.map((point, index) => `<circle class="chart-point air-point" cx="${point.x}" cy="${point.y}" r="4" data-chart-point="${index}" tabindex="0" aria-label="${point.time.slice(11, 16)} · ${formatNumber(point.value)} мкг/м³"/><text class="chart-axis-label" x="${point.x}" y="${height - 10}" text-anchor="middle">${point.time.slice(11, 16)}</text>`).join("")}`;
+  bindChartTooltip(chart, visiblePoints, "airChartTooltip", (point) => {
+    const category = airCategory(point.value);
+    const time = point.time.slice(11, 16);
+    return {
+      heading: "Качество воздуха",
+      badge: category.label,
+      badgeClass: category.category,
+      value: `PM2.5 · ${formatNumber(point.value)} мкг/м³`,
+      details: [`${time} · модельная оценка`],
+      accessibleLabel: `Качество воздуха в ${time}: PM2.5 ${formatNumber(point.value)} микрограмм на кубический метр, ${category.label}`,
+    };
+  });
 }
 
 function renderHourlyForecast(hourly, currentTime) {
@@ -261,6 +342,7 @@ function renderHourlyForecast(hourly, currentTime) {
     time,
     temperature: hourly.temperature_2m[start + index],
     precipitation: hourly.precipitation_probability?.[start + index],
+    weatherCode: hourly.weather_code?.[start + index],
   })).filter((item) => typeof item.temperature === "number" && Number.isFinite(item.temperature));
   if (data.length < 2) {
     chart.innerHTML = '<text class="chart-empty" x="360" y="125" text-anchor="middle">Недостаточно данных для графика</text>';
@@ -283,6 +365,7 @@ function renderHourlyForecast(hourly, currentTime) {
     y: top + ((max - item.temperature) / (max - min || 1)) * (height - top - bottom),
   }));
   const path = points.map((point, index) => `${index ? "L" : "M"}${point.x.toFixed(1)},${point.y.toFixed(1)}`).join(" ");
+  const visiblePoints = points.filter((_, index) => index % 3 === 0);
   chart.innerHTML = `
     ${[0, 1, 2].map((step) => {
       const y = top + (step / 2) * (height - top - bottom);
@@ -295,11 +378,28 @@ function renderHourlyForecast(hourly, currentTime) {
       return `<rect class="precipitation-bar" x="${point.x - 4}" y="${height - bottom - barHeight}" width="8" height="${barHeight}" rx="4"><title>${point.time.slice(11, 16)} · осадки ${chance}%</title></rect>`;
     }).join("")}
     <path class="chart-line temperature-line" d="${path}"/>
-    ${points.filter((_, index) => index % 3 === 0).map((point) => `<circle class="chart-point temperature-point" cx="${point.x}" cy="${point.y}" r="4"><title>${point.time.slice(11, 16)} · ${Math.round(point.temperature)}°</title></circle><text class="chart-axis-label" x="${point.x}" y="${height - 10}" text-anchor="middle">${point.time.slice(11, 16)}</text>`).join("")}`;
+    ${visiblePoints.map((point, index) => `<circle class="chart-point temperature-point" cx="${point.x}" cy="${point.y}" r="4" data-chart-point="${index}" tabindex="0" aria-label="${point.time.slice(11, 16)} · ${Math.round(point.temperature)}°"/><text class="chart-axis-label" x="${point.x}" y="${height - 10}" text-anchor="middle">${point.time.slice(11, 16)}</text>`).join("")}`;
+  bindChartTooltip(chart, visiblePoints, "weatherChartTooltip", (point) => {
+    const [description, icon] = weatherDescription(point.weatherCode);
+    const time = point.time.slice(11, 16);
+    const isCurrentHour = typeof currentTime === "string"
+      && point.time.slice(0, 13) === currentTime.slice(0, 13);
+    const precipitation = typeof point.precipitation === "number"
+      ? `${Math.round(point.precipitation)}%`
+      : "нет данных";
+    return {
+      heading: isCurrentHour ? "Погода сейчас" : "Погода по часам",
+      badge: `${icon} ${description}`,
+      badgeClass: "weather",
+      value: `${Math.round(point.temperature)}°`,
+      details: [`${time} · температура`, `Осадки: ${precipitation}`],
+      accessibleLabel: `Погода в ${time}: ${Math.round(point.temperature)} градусов, ${description}, осадки ${precipitation}`,
+    };
+  });
 
   const samples = data.filter((_, index) => index % 4 === 0).slice(0, 6);
   document.querySelector("#hourlyCards").innerHTML = samples.map((item) => {
-    const [description, icon] = weatherDescription(hourly.weather_code?.[hourly.time.indexOf(item.time)]);
+    const [description, icon] = weatherDescription(item.weatherCode);
     const chance = typeof item.precipitation === "number" ? `${Math.round(item.precipitation)}%` : "—";
     return `<div class="hourly-card"><span>${item.time.slice(11, 16)}</span><strong>${Math.round(item.temperature)}°</strong><i>${icon}</i><small>${chance} осадков</small><em>${description}</em></div>`;
   }).join("");

@@ -68,6 +68,7 @@
             </div>
             <article class="trend-panel panel">
               <svg class="trend-chart" id="airTrendChart" viewBox="0 0 720 190" role="img" aria-label="График PM2.5 за последние 24 часа"></svg>
+              <div class="chart-tooltip" id="airChartTooltip" role="tooltip" hidden></div>
               <div class="chart-footnote">Почасовой прогноз PM2.5 для выбранного района · Open-Meteo</div>
             </article>
           </section>
@@ -167,6 +168,7 @@
             <article class="forecast-panel panel">
               <div class="chart-legend"><span><i class="temperature-key"></i>Температура</span><span><i class="precipitation-key"></i>Вероятность осадков</span></div>
               <svg class="hourly-chart" id="hourlyChart" viewBox="0 0 720 250" role="img" aria-label="Почасовой прогноз температуры и осадков"></svg>
+              <div class="chart-tooltip" id="weatherChartTooltip" role="tooltip" hidden></div>
               <div class="hourly-cards" id="hourlyCards"></div>
               <p class="chart-footnote" id="hourlySource">Загружаем прогноз Open-Meteo…</p>
             </article>
