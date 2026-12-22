@@ -52,3 +52,4 @@ python -m unittest discover -s tests
 - **Leaflet и OpenStreetMap** — интерактивная карта и картографическая подложка.
 - **Vercel** — размещение и деплой приложения.
 - **`unittest`** — автоматические тесты.
+- **Gamma** — создание презентации проекта: [Air Check: смог и погода Алматы](https://gamma.app/docs/Air-Check-smog-i-pogoda-Almaty-mxf6vc02j3oqsoy?following_id=9ve04ch27ao4zy1&follow_on_start=true).
